@@ -1,0 +1,17 @@
+{
+    "name": "gu2f-devcontainer",
+    "context": "..",
+    "dockerFile": "Dockerfile",
+    "workspaceFolder": "/workspace",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance"
+            ]
+        }
+    },
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    "runArgs": ["--gpus=all", "--shm-size=16g"],
+    "postCreateCommand": "pip --version"
+}

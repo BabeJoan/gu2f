@@ -1,0 +1,17 @@
+torch
+transformers
+accelerate
+huggingface_hub
+datasets
+einops
+opencv-python
+numpy
+pandas
+tqdm
+pyyaml
+scikit-learn
+matplotlib
+seaborn
+unzip
+fastapi
+uvicorn

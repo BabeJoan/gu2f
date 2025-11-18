@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+env/__pycache__/
+.env
+data/
+experiments/
+.docs
+*.sh
