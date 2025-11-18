@@ -5,7 +5,7 @@ import io
 import os
 import imageio.v2 as imageio
 import numpy as np
-
+import time
 
 from fastapi import FastAPI, BackgroundTasks
 from pydantic import BaseModel
@@ -26,7 +26,7 @@ from src.io import init_csv_log, append_csv_log
 app = FastAPI(title="VLM Server")
 
 
-MODEL = load_model("dummy")
+MODEL = load_model("qwen_vl_2b")
 SESSION_STATES = {}
 STEP_COUNTERS = {}
 
@@ -99,6 +99,7 @@ def log_step_async(
     raw_vis_answer: str,
     norm_vis_answer: Optional[str],
     raw_dir_answer: str,
+    inference_ms: float,
 ) -> None:
     """
     Background logging:
@@ -122,6 +123,7 @@ def log_step_async(
             "norm_vis_answer": norm_vis_answer or "",
             "raw_dir_answer": raw_dir_answer,
             "norm_dir_answer": direction_label,
+            "inference_ms": inference_ms,
         },
     )
 
@@ -132,6 +134,9 @@ def act(request: ActRequest, background: BackgroundTasks) -> ActResponse:
 
     # 1. decode image
     rgb = decode_base64_to_rgb(request.image_base64)
+
+    t0 = time.perf_counter()
+
 
     # 2. visibility question
     vis_prompt = build_visibility_prompt(request.target)
@@ -154,6 +159,8 @@ def act(request: ActRequest, background: BackgroundTasks) -> ActResponse:
     state = get_nav_state(request.session_id)
     action = policy_step(dir_label, state)
 
+    inference_ms = (time.perf_counter() - t0) * 1000.0
+
     # 5. logging (background)
     step_idx = next_step_index(request.session_id)
     background.add_task(
@@ -166,6 +173,7 @@ def act(request: ActRequest, background: BackgroundTasks) -> ActResponse:
         vis_answer,
         yes_no,
         dir_answer,
+        inference_ms,
     )
 
 

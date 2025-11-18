@@ -18,7 +18,14 @@ from typing import Any, Dict, List, Optional, Literal
 
 Mode = Literal["offline_stream", "habitat_nav"]
 
-Action = Literal["turn_left", "turn_right", "move_forward", "stop", "idle"]
+Action = Literal[
+    "turn_left", 
+    "turn_right", 
+    "move_forward",
+    "look_up",
+    "look_down", 
+    "stop", 
+    "idle"]
 
 DirectionLabel = Literal[
     "left",

@@ -38,7 +38,7 @@ def init_csv_log(csv_path: str) -> None:
     creates a CSV log file with header.
     """
 
-    header= ["frame", "label", "action", "raw_vis_answer","norm_vis_answer", "raw_dir_answer", "norm_dir_answer"]
+    header= ["frame", "label", "action", "raw_vis_answer","norm_vis_answer", "raw_dir_answer", "norm_dir_answer", "inference_ms"]
     os.makedirs(os.path.dirname(csv_path), exist_ok=True)
 
     with open(csv_path, mode="w", newline="") as csvfile:
@@ -61,6 +61,7 @@ def append_csv_log(csv_path: str, row: Dict[str, Any]) -> None:
             row.get("norm_vis_answer"),
             row.get("raw_dir_answer"),
             row.get("norm_dir_answer"),
+            row.get("inference_ms"),
         ])
 
 

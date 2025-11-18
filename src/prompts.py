@@ -21,7 +21,6 @@ VALID_DIRECTIONS = [
     "front",
     "front-right",
     "right",
-    "behind",
     "not-visible"
 ]
 
@@ -91,14 +90,15 @@ def normalize_direction(answer: str) -> DirectionLabel:
         return "front-left"
     if "front" in a and "right" in a:
         return "front-right"
-    if "behind" in a or "back" in a or "rear" in a:
-        return "behind"
     if "front" in a or "center" in a or "straight" in a:
         return "front"
     if "left" in a:
         return "left"
     if "right" in a:
         return "right"
+    
+    if "behind" in a or "back" in a or "rear" in a:
+        return "not-visible"
     if "not visible" in a or "invisible" in a or "cannot see" in a:
         return "not-visible"
 
