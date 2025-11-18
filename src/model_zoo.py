@@ -13,7 +13,7 @@ usage:
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Any, Optional
-import os
+import numpy as np
 
 
 
@@ -30,12 +30,12 @@ class DummyVLM(BaseVLM):
     """a dummy model that returns the same output."""
     name = "dummy"
 
-    def infer(self, image_path: str, query: str) -> Dict[str, Any]:
+    def infer(self, image, query: str) -> Dict[str, Any]:
         return {
             "answer": "N/A",
             "raw": {
                 "model": self.name,
-                "image_path": image_path,
+                "image": image,
                 "query": query,
                 "note": "This is a stub. replace with a real model (see Qwen2-VLM, MiniGPT4, etc.)"
             },
@@ -72,26 +72,23 @@ class Qwen2VLM(BaseVLM):
         self._load()
 
     def _load(self) -> None:
-        from PIL import Image
         import torch
-        from transformers import AutoProcessor, AutoModelForCausalLM
+        from transformers import AutoProcessor, AutoModelForVision2Seq
 
-        torch_dtype = None
         if self.cfg.dtype is None:
             if self._device == "cuda":
                 torch_dtype = torch.float16
             else:
                 torch_dtype = torch.float32
-        
         else:
             torch_dtype = getattr(torch, self.cfg.dtype)
         
 
         # load model and processor
         self.processor = AutoProcessor.from_pretrained(self.cfg.repo_id, trust_remote_code=True)
-        self.model = AutoModelForCausalLM.from_pretrained(
+        self.model = AutoModelForVision2Seq.from_pretrained(
             self.cfg.repo_id,
-            torch_dtype=torch_dtype,
+            dtype=torch_dtype,
             device_map="auto" if self._device == "cuda" else None,
             trust_remote_code=True,
         )
@@ -99,11 +96,16 @@ class Qwen2VLM(BaseVLM):
             self.model.to("cpu")
         
 
-    def infer(self, image_path: str, query: str) -> Dict[str, Any]:
+    def infer(self, image: str | np.array, query: str) -> Dict[str, Any]:
         from PIL import Image
         import torch
 
-        image = Image.open(image_path).convert("RGB")
+        if isinstance(image, np.ndarray):
+            image = Image.fromarray(image).convert("RGB")
+        elif isinstance(image, str):
+            image = Image.open(image)
+        else:
+            raise ValueError("image must be a file path or a numpy array")
 
         
         # Qwen2-VL uses a chat template with mixed image and text inputs
@@ -133,7 +135,7 @@ class Qwen2VLM(BaseVLM):
 
             # some models append input tokens; keep only newly generated
             if gen_ids.shape[1] > inputs["input_ids"].shape[1]:
-                gen_only = gen_ids[:, inputs["inputs_ids"].shape[1]:]
+                gen_only = gen_ids[:, inputs["input_ids"].shape[1]:]
             else:
                 gen_only = gen_ids
             

@@ -1,5 +1,5 @@
 """
-stream.py
+run.py
 
 Implements a single streaming session over a directory of images.
 
@@ -9,9 +9,9 @@ Implements a single streaming session over a directory of images.
 
 from __future__ import annotations
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional
 
-from .model_zoo import ModelInterface, load_model
+from .model_zoo import load_model
 from .prompts import (
     build_visibility_prompt,
     build_direction_prompt,

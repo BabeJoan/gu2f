@@ -1,4 +1,5 @@
 torch
+torchvision
 transformers
 accelerate
 huggingface_hub
@@ -15,3 +16,4 @@ seaborn
 unzip
 fastapi
 uvicorn
+imageio

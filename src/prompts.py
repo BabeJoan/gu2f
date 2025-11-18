@@ -32,8 +32,8 @@ def build_visibility_prompt(target: str) -> str:
     """
     target = target.strip().lower()
     return (
-        f"you are given an image from a first-person view. \n",
-        f"Question: Is the {target} visible in the image?",
+        f"you are given an image from a first-person view. \n"
+        f"Question: Is the {target} visible in the image?"
         f"Answer with a strict 'yes' or 'no'."
     )
 
@@ -48,8 +48,8 @@ def build_direction_prompt(target: str) -> str:
     options = ".".join(VALID_DIRECTIONS)
     return (
         f"you are given an image where the camera is the reference point.\n",
-        f"Question: Is the {target} visible in the image?",
-        f"Answer with a strict 'yes' or 'no'."
+        f"Question: If the {target} is visible, where is it relative to the camera?\n",
+        f"Answer with exactly one of {options}."
     )
 
 

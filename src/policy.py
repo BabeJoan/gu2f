@@ -11,7 +11,7 @@ output:
 """
 
 from __future__ import annotations
-from typing import Dict, Literal, Optional
+from typing import Dict, Optional
 
 
 from .session_types import Action, DirectionLabel
@@ -29,7 +29,7 @@ def init_nav_state() -> Dict[str, Optional[DirectionLabel]]:
         - turn_side: preferred turn direction when not visible.
     """
     return {
-        "last_direction": None,
+        "last_dir": None,
         "visible_streak": 0,
         "steps_since_last_visible": 0,
         "turn_side": None,
@@ -50,24 +50,24 @@ def policy_step(direction: DirectionLabel, state: Dict[str, str | int | None],) 
 
     last_dir = state["last_dir"]
     visible_streak = int(state.get("visible_streak") or 0)
-    steps_since_visible = int(state.get("steps_since_visible") or 0)
+    steps_since_last_visible = int(state.get("steps_since_last_visible") or 0)
     turn_side = (state.get("turn_side") or "left")  # type: ignore[assignment]
 
     # case 1: target not visible – explore
     if direction == "not-visible":
-        steps_since_visible += 1
+        steps_since_last_visible += 1
         visible_streak = 0
 
         # after a while, flip search direction to avoid spinning forever
-        if steps_since_visible > 10:
+        if steps_since_last_visible > 10:
             turn_side = "right" if turn_side == "left" else "left"
-            steps_since_visible = 0  # reset
+            steps_since_last_visible = 0  # reset
 
         action: Action = "turn_left" if turn_side == "left" else "turn_right"
 
     else:
         # target is visible. reset counters
-        steps_since_visible = 0
+        steps_since_last_visible = 0
         last_dir = direction
         visible_streak += 1
 
@@ -94,7 +94,7 @@ def policy_step(direction: DirectionLabel, state: Dict[str, str | int | None],) 
     # write back updated state
     state["last_dir"] = last_dir
     state["visible_streak"] = visible_streak
-    state["steps_since_visible"] = steps_since_visible
+    state["steps_since_last_visible"] = steps_since_last_visible
     state["turn_side"] = turn_side
 
     return action

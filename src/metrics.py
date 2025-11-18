@@ -59,7 +59,7 @@ def compute_success_from_csv(csv_path: str) -> Dict[str, Any]:
     return {
         "success": success,
         "frames_to_success": frames_to_success,
-        "label_histogram": label_hist,
+        "label_hist": label_hist,
         "total_frames": len(rows),
     }
 
