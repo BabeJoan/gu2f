@@ -17,9 +17,9 @@ from .session_types import DirectionLabel
 
 VALID_DIRECTIONS = [
     "left",
-    "front-left",
+    "front_left",
     "front",
-    "front-right",
+    "front_right",
     "right",
     "not-visible"
 ]
@@ -87,9 +87,9 @@ def normalize_direction(answer: str) -> DirectionLabel:
     
     a = a.replace("  ", " ")
     if "front" in a and "left" in a:
-        return "front-left"
+        return "front_left"
     if "front" in a and "right" in a:
-        return "front-right"
+        return "front_right"
     if "front" in a or "center" in a or "straight" in a:
         return "front"
     if "left" in a:

@@ -29,9 +29,9 @@ Action = Literal[
 
 DirectionLabel = Literal[
     "left",
-    "front-left",
+    "front_left",
     "front",
-    "front-right",
+    "front_right",
     "right",
     "behind",
     "not-visible",

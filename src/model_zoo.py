@@ -57,8 +57,8 @@ def _pick_device() -> str:
 @dataclass
 class Qwen2VLMConfig:
     repo_id: str = "Qwen/Qwen2-VL-2B-Instruct"       # small and easy to run
-    max_new_tokens: int = 512
-    dtype: Optional[str] = None
+    max_new_tokens: int = 32
+    dtype: Optional[str] = "float16"
     device: Optional[str] = None
 
 
@@ -68,20 +68,24 @@ class Qwen2VLM(BaseVLM):
     def __init__(self, cfg: Optional[Qwen2VLMConfig] = None):
         self.cfg = cfg or Qwen2VLMConfig()
         self.name = f"qwen2-vl({self.cfg.repo_id})"
-        self._device = self.cfg.device or _pick_device()
+        # self._device = self.cfg.device or _pick_device()
+        self._device = "cuda"
         self._load()
 
     def _load(self) -> None:
         import torch
         from transformers import AutoProcessor, AutoModelForVision2Seq
 
-        if self.cfg.dtype is None:
+        if self.cfg.dtype is not None:
+            if self.cfg.dtype == "float16" and self._device == "cpu":
+                torch_dtype = torch.float32
+            else:
+                torch_dtype = getattr(torch, self.cfg.dtype)
+        else:
             if self._device == "cuda":
                 torch_dtype = torch.float16
             else:
                 torch_dtype = torch.float32
-        else:
-            torch_dtype = getattr(torch, self.cfg.dtype)
         
 
         # load model and processor
@@ -180,6 +184,9 @@ def load_model(name: str, **kwargs) -> BaseVLM:
 
 
 if __name__ == "__main__":
-    model = load_model("dummy")   
-    output = model.infer("path/to/image.jpg", "where is the black leather jacket")
-    print(output)
+    # model = load_model("dummy")   
+    # output = model.infer("path/to/image.jpg", "where is the black leather jacket")
+    # print(output)
+    import torch
+    print(torch.cuda.is_available())
+    print(_pick_device())
