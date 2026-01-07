@@ -16,10 +16,11 @@ from src.model_zoo import load_model
 from src.prompts import (
     build_visibility_prompt,
     build_direction_prompt,
+    build_search_direction_prompt,
     normalize_yes_no,
     normalize_direction,
 )
-from src.policy import init_nav_state, policy_step
+from src.policy import init_nav_state, policy_step, policy_step_original
 from src.io import init_csv_log, append_csv_log
 
 
@@ -38,6 +39,7 @@ class ActRequest(BaseModel):
     session_id: str
     target: str
     image_base64: str
+    use_original_policy: bool = False# set True to use baseline policy
 
 
 
@@ -145,19 +147,35 @@ def act(request: ActRequest, background: BackgroundTasks) -> ActResponse:
     yes_no = normalize_yes_no(vis_answer)
     visible = yes_no == "yes"
 
-    # 3. direction question
+    # 3. direction question + action selection
     if visible:
+        # target is visible: still query for logging, but action is stop
         dir_prompt = build_direction_prompt(request.target)
         dir_out = MODEL.infer(rgb, dir_prompt)
         dir_answer = dir_out.get("answer", "")
         dir_label = normalize_direction(dir_answer)
+        action = "stop"
     else:
-        dir_answer = ""
-        dir_label = "not-visible"
+        # target not visible
+        if request.use_original_policy:
+            # baseline policy: don't query search prompt, keep label as not-visible
+            dir_answer = ""
+            dir_label = "not-visible"
+            state = get_nav_state(request.session_id)
+            action = policy_step_original(dir_label, state)
+        else:
+            # ask for most promising direction and follow VLM-guided policy
+            dir_prompt = build_search_direction_prompt(request.target)
+            dir_out = MODEL.infer(rgb, dir_prompt)
+            
+            dir_answer = dir_out.get("answer", "")
+            print(f"[DEBUG] Raw VLM answer: {dir_answer}")   # <-- 打印原始回答
+            dir_label = normalize_direction(dir_answer)
+            print(f"[DEBUG] Normalized direction label: {dir_label}")  # <-- 打印映射后的方向
 
-    # 4. policy step
-    state = get_nav_state(request.session_id)
-    action = policy_step(dir_label, state)
+            state = get_nav_state(request.session_id)
+            action = policy_step(dir_label, state)
+            print(f"[DEBUG] Policy action: {action}")  # <-- 打印 policy 输出动作
 
     inference_ms = (time.perf_counter() - t0) * 1000.0
 

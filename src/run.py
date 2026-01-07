@@ -15,6 +15,7 @@ from .model_zoo import load_model
 from .prompts import (
     build_visibility_prompt,
     build_direction_prompt,
+    build_search_direction_prompt,
     normalize_yes_no,
     normalize_direction,
 )
@@ -72,7 +73,7 @@ def run_stream_session(
     # prepare prompts
     vis_prompt_fn = build_visibility_prompt
     dir_prompt_fn = build_direction_prompt
-
+    search_dir_prompt_fn = build_search_direction_prompt
     # initialize nav state
     state = init_nav_state()
 
@@ -108,14 +109,17 @@ def run_stream_session(
             raw_dir_answer = raw_dir.get("answer", "")
             direction = normalize_direction(raw_dir_answer)
         else:
-            direction = "not-visible"
-            raw_dir_answer = ""
+            dir_prompt = search_dir_prompt_fn(target_object)
+            raw_dir = model.infer(frame_path, dir_prompt)
+            raw_dir_answer = raw_dir.get("answer", "")
+            direction = normalize_direction(raw_dir_answer)
         
         label_hist[direction] += 1
 
 
         # Action policy step
         action = policy_step(direction, state)
+        print("VLM direction:", direction, " -> policy action:", action)
 
 
         # log frame results
