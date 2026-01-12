@@ -57,7 +57,7 @@ def _pick_device() -> str:
 @dataclass
 class Qwen2VLMConfig:
     repo_id: str = "Qwen/Qwen2-VL-2B-Instruct"       # small and easy to run
-    max_new_tokens: int = 32
+    max_new_tokens: int = 1000
     dtype: Optional[str] = "float16"
     device: Optional[str] = None
 
@@ -155,6 +155,121 @@ class Qwen2VLM(BaseVLM):
             }
 
 
+# --------------------------------
+# Qwen3-VL adapter (HuggingFace)
+# --------------------------------
+
+@dataclass
+class Qwen3VLMConfig:
+    repo_id: str = "Qwen/Qwen3-VL-2B-Instruct"
+    max_new_tokens: int = 300
+    dtype: Optional[str] = "float16"
+    device: Optional[str] = None
+
+
+class Qwen3VLM(BaseVLM):
+    """adapter for Qwen3-VL Instruct models from HuggingFace"""
+
+    def __init__(self, cfg: Optional[Qwen3VLMConfig] = None):
+        self.cfg = cfg or Qwen3VLMConfig()
+        self.name = f"qwen3-vl({self.cfg.repo_id})"
+        self._device = self.cfg.device or _pick_device()
+        self._load()
+
+    def _load(self) -> None:
+        import torch
+        from transformers import AutoProcessor, AutoModelForVision2Seq
+
+        # pick dtype
+        if self.cfg.dtype is not None:
+            if self.cfg.dtype == "float16" and self._device == "cpu":
+                torch_dtype = torch.float32
+            else:
+                torch_dtype = getattr(torch, self.cfg.dtype)
+        else:
+            torch_dtype = torch.float16 if self._device == "cuda" else torch.float32
+
+        # load processor + model
+        self.processor = AutoProcessor.from_pretrained(
+            self.cfg.repo_id,
+            trust_remote_code=True,
+        )
+
+        self.model = AutoModelForVision2Seq.from_pretrained(
+            self.cfg.repo_id,
+            torch_dtype=torch_dtype,
+            device_map="auto" if self._device == "cuda" else None,
+            trust_remote_code=True,
+        )
+
+        if self._device == "cpu":
+            self.model.to("cpu")
+
+        self.model.eval()
+
+    def infer(self, image: str | np.ndarray, query: str) -> Dict[str, Any]:
+        from PIL import Image
+        import torch
+
+        # load image
+        if isinstance(image, np.ndarray):
+            image = Image.fromarray(image).convert("RGB")
+        elif isinstance(image, str):
+            image = Image.open(image).convert("RGB")
+        else:
+            raise ValueError("image must be a file path or a numpy array")
+
+        # Qwen3-VL chat format
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image", "image": image},
+                    {"type": "text", "text": query},
+                ],
+            }
+        ]
+
+        prompt = self.processor.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+
+        inputs = self.processor(
+            text=[prompt],
+            images=[image],
+            return_tensors="pt",
+        )
+
+        if self._device == "cuda":
+            inputs = {k: v.cuda() if isinstance(v, torch.Tensor) else v for k, v in inputs.items()}
+
+        with torch.no_grad():
+            gen_ids = self.model.generate(
+                **inputs,
+                max_new_tokens=self.cfg.max_new_tokens,
+                do_sample=False,
+            )
+
+            # keep only generated tokens
+            input_len = inputs["input_ids"].shape[1]
+            gen_only = gen_ids[:, input_len:]
+
+            text = self.processor.batch_decode(
+                gen_only,
+                skip_special_tokens=True,
+            )[0].strip()
+
+        return {
+            "answer": text,
+            "raw": {
+                "model": self.name,
+                "repo": self.cfg.repo_id,
+                "device": self._device,
+            },
+        }
+
 # ------------------------
 # Registry / Loader
 # ------------------------
@@ -162,6 +277,7 @@ class Qwen2VLM(BaseVLM):
 _MODEL_REGISTRY = {
     "dummy": lambda **_: DummyVLM(),
     "qwen_vl_2b": lambda **kwargs: Qwen2VLM(**kwargs),
+    "qwen3_vl_2b": lambda **kwargs: Qwen3VLM(**kwargs),
     # add more models here as needed
 }
 

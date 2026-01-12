@@ -36,7 +36,6 @@ def init_nav_state() -> Dict[str, Optional[DirectionLabel]]:
     }
 
 
-
 def policy_step(direction: DirectionLabel, state: Dict[str, str | int | None],) -> Action:
     """
     VLM-guided policy (current): 
@@ -141,6 +140,8 @@ def policy_step_original(direction: DirectionLabel, state: Dict[str, str | int |
             visible_streak = 0
         else:
             action = "idle"
+        
+        
 
     state["last_dir"] = last_dir
     state["visible_streak"] = visible_streak
