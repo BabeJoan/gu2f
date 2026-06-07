@@ -17,3 +17,4 @@ unzip
 fastapi
 uvicorn
 imageio
+ultralytics
