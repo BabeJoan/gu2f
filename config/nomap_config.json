@@ -1,0 +1,9 @@
+{
+  "navigation": {
+    "nav_ablation": "step_check_no_replan"
+  },
+  "obstacle_avoidance": {
+    "depth_gate": "footprint",
+    "blocked_forward": "skip"
+  }
+}
